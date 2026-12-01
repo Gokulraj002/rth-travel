@@ -5,6 +5,9 @@ import { absoluteUrl } from "@/lib/utils";
 /** Fixed date — cacheComponents forbids request-time `new Date()`. Bump on content releases. */
 const LAST_MODIFIED = "2026-11-11";
 
+/** Lets the static build (`npm run build:static`) write this out as a file; no effect on `npm run build`. */
+export const dynamic = "force-static";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [site, destinations, packages] = await Promise.all([getSite(), getDestinations(), getPackages()]);
   // Also handles absolute image URLs (CMS uploads).

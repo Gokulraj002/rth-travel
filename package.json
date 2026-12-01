@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build --webpack",
-    "build:turbo": "next build",
+    "build": "node scripts/build-static.mjs",
+    "build:node": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
     "backend:seed": "node --experimental-strip-types --no-warnings scripts/export-seed.mts",

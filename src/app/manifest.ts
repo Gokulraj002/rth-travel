@@ -1,6 +1,9 @@
 import type { MetadataRoute } from "next";
 import { getSite } from "@/lib/cms";
 
+/** Lets the static build (`npm run build:static`) write this out as a file; no effect on `npm run build`. */
+export const dynamic = "force-static";
+
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const site = await getSite();
   return {

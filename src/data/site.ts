@@ -9,7 +9,9 @@ export const site = {
   taglineParts: ["Explore", "Travel", "Create Memories"],
   description:
     "Reyaan Trip Holiday is a Srinagar-based travel company crafting tours across Kashmir, Ladakh, Katra and Jammu — houseboats, snow, high passes and pilgrimages, with our own vehicles and local drivers.",
-  url: "https://reyaantripholiday.com", // TODO: replace with the real domain once purchased
+  // The live domain. Canonical links, the sitemap and social preview cards are all built from this,
+  // and it is never overridden by the CMS — change it here if the domain ever changes.
+  url: "https://reeyantripholidays.com",
   phones: [
     { display: "+91 60060 45211", raw: "+916006045211" },
     { display: "+91 94197 45211", raw: "+919419745211" },

@@ -2,8 +2,10 @@
  * Server-only content layer.
  *
  * Reads everything the website shows from the PHP CMS (`GET ${CMS_API_URL}/api/v1/content`) in ONE
- * request, cached with `'use cache'` under the `cms` tag. The admin panel pings `POST /api/revalidate`
- * after every save, which expires the tag immediately; the 5-minute cache life is only a safety net.
+ * request, cached in Next's data cache under the `cms` tag. The admin panel pings `POST /api/revalidate`
+ * after every save, which expires the tag immediately; the 5-minute revalidate is only a safety net.
+ * In the static build (`npm run build:static`) there is no cache at all — the content is simply read
+ * once while the pages are generated.
  *
  * Fallback: when CMS_API_URL is unset, or the request / JSON / shape check fails, the local files in
  * `src/data/*` are used (or, at runtime, the last good CMS response this process saw), so the site
@@ -11,7 +13,7 @@
  *
  * Do not import this file from a "use client" component — pass the data down as props instead.
  */
-import { cacheLife, cacheTag } from "next/cache";
+import { cache } from "react";
 import { site as localSite } from "@/data/site";
 import { destinations as localDestinations } from "@/data/destinations";
 import { packages as localPackages } from "@/data/packages";
@@ -246,14 +248,18 @@ function parseContent(json: unknown, apiBase: string): Content {
 /* The one cached request                                              */
 /* ------------------------------------------------------------------ */
 
-async function loadContent(): Promise<Content> {
-  "use cache";
-  cacheTag(CMS_TAG);
-
+/**
+ * Caching lives on the fetch itself: the response is tagged `cms` in Next's data cache and
+ * revalidated every 5 minutes. `POST /api/revalidate` (pinged by the admin after every save) calls
+ * `revalidateTag(CMS_TAG)`, so edits show up straight away; the 5 minutes is only a safety net.
+ * React's `cache()` dedupes the parsing within a single render.
+ *
+ * Deliberately NOT the `'use cache'` directive: that needs Cache Components, which Next refuses to
+ * combine with the `output: "export"` static build (`npm run build:static`).
+ */
+const loadContent = cache(async function loadContent(): Promise<Content> {
   const base = process.env.CMS_API_URL?.trim().replace(/\/+$/, "");
   if (!base) {
-    // No backend configured: local data, cached like real content.
-    cacheLife({ stale: 300, revalidate: 300, expire: 86400 });
     warnOnce("CMS_API_URL is not set — using the local content in src/data/*.");
     return LOCAL;
   }
@@ -263,24 +269,24 @@ async function loadContent(): Promise<Content> {
     const key = process.env.CMS_API_KEY?.trim();
     if (key) headers["X-RTH-Key"] = key;
 
-    const res = await fetch(`${base}/api/v1/content`, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const res = await fetch(`${base}/api/v1/content`, {
+      headers,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      next: { tags: [CMS_TAG], revalidate: 300 },
+    });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const content = parseContent(await res.json(), base);
 
-    // ~5 minutes: a safety net only — admin saves expire the `cms` tag straight away.
-    cacheLife({ stale: 300, revalidate: 300, expire: 86400 });
     lastGood = content;
     return content;
   } catch (error) {
-    // Retry sooner while the CMS is unreachable.
-    cacheLife({ stale: 300, revalidate: 60, expire: 86400 });
     warnOnce(
       `Could not load ${base}/api/v1/content (${error instanceof Error ? error.message : String(error)}) — ` +
         `using ${lastGood ? "the last good CMS response" : "the local content in src/data/*"}.`,
     );
     return lastGood ?? LOCAL;
   }
-}
+});
 
 /* ------------------------------------------------------------------ */
 /* Public getters (server components, generateMetadata, route files)   */

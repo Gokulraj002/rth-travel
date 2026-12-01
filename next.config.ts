@@ -2,6 +2,14 @@ import type { NextConfig } from "next";
 
 const YEAR = 60 * 60 * 24 * 365;
 
+/**
+ * Static build — set by `npm run build:static` (scripts/build-static.mjs), which produces a plain
+ * `out/` folder of HTML/CSS/JS that any web host serves without Node.js. Every page is rendered
+ * once, at build time, from whatever the CMS returns then, so content edits in the admin panel only
+ * reach the website after another build + upload. The default `npm run build` is unaffected.
+ */
+const STATIC = process.env.STATIC_EXPORT === "1";
+
 type RemotePattern = NonNullable<NonNullable<NextConfig["images"]>["remotePatterns"]>[number];
 
 /**
@@ -35,9 +43,14 @@ function cmsMediaPatterns(): RemotePattern[] {
 }
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Cache Components / Partial Prerendering are off on purpose: Next refuses to combine them with
+  // `output: "export"` ("Invariant: PPR cannot be enabled in export mode"), and the same static-folder
+  // build has to stay possible. Content caching is done per-fetch instead — see src/lib/cms.ts.
+  ...(STATIC ? { output: "export" as const } : {}),
   images: {
+    // No server in the static build, so the image optimizer cannot run: photos are served as uploaded.
+    // Keep source files ≤1600px and compressed when hosting this way.
+    ...(STATIC ? { unoptimized: true } : {}),
     // AVIF first (smallest), WebP fallback; the optimizer picks via the Accept header.
     formats: ["image/avif", "image/webp"],
     // Default list minus 2048/3840 — source photos are ~1600px, so anything above 2560 is wasted bytes.
@@ -50,20 +63,28 @@ const nextConfig: NextConfig = {
     // CMS uploads (absolute URLs from the API). Upload filenames are unique, so the long TTL above is safe.
     remotePatterns: cmsMediaPatterns(),
   },
-  async headers() {
-    return [
-      {
-        // Globe textures: large, never edited in place.
-        source: "/textures/:path*",
-        headers: [{ key: "Cache-Control", value: `public, max-age=${YEAR}, immutable` }],
-      },
-      {
-        // Logo / banner / OG image: long-lived but revalidated, since brand placeholders may still be swapped.
-        source: "/brand/:path*",
-        headers: [{ key: "Cache-Control", value: `public, max-age=${60 * 60 * 24 * 30}, stale-while-revalidate=${YEAR}` }],
-      },
-    ];
-  },
+  // Left out entirely in the static build: `output: "export"` cannot apply headers (it would warn on
+  // every build), so scripts/website.htaccess carries the same rules into out/.htaccess instead.
+  ...(STATIC
+    ? {}
+    : {
+        async headers() {
+          return [
+            {
+              // Globe textures: large, never edited in place.
+              source: "/textures/:path*",
+              headers: [{ key: "Cache-Control", value: `public, max-age=${YEAR}, immutable` }],
+            },
+            {
+              // Logo / banner / OG image: long-lived but revalidated, since brand placeholders may still be swapped.
+              source: "/brand/:path*",
+              headers: [
+                { key: "Cache-Control", value: `public, max-age=${60 * 60 * 24 * 30}, stale-while-revalidate=${YEAR}` },
+              ],
+            },
+          ];
+        },
+      }),
 };
 
 export default nextConfig;

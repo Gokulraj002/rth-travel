@@ -8,8 +8,9 @@ Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · React Three Fiber gl
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm run build      # production build
-npm start          # serve the production build
+npm run build      # the deployable out/ folder + dist/website.zip (website + admin at /admin)
+npm run build:node # Next.js server build instead, for Node.js hosting
+npm start          # serve the Node.js build
 ```
 
 ## Edit content (no code knowledge needed)
@@ -56,6 +57,6 @@ npm run backend:zip    # build dist/backend.zip to upload to Hostinger
 
 Hostinger Business (website as a Node.js web app + admin panel + MySQL): see [`docs/DEPLOY-HOSTINGER.md`](docs/DEPLOY-HOSTINGER.md).
 
-Works on Vercel out of the box (`vercel` or import the repo), or any Node host via `npm run build && npm start`.
+Deployed as a folder of files — see [docs/GO-LIVE.md](docs/GO-LIVE.md). For Node.js hosting instead (Vercel, or Hostinger's Node app), build with `npm run build:node && npm start`.
 
 Photography: Unsplash (free licence). Earth textures: NASA Blue Marble via three-globe examples.

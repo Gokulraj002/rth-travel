@@ -1,6 +1,6 @@
 # Admin panel: guide for the team
 
-Sign in at **https://admin.yourdomain.com**. The menu on the left only shows what your role allows. Items with a small
+Sign in at **https://reeyantripholidays.com/admin**. The menu on the left only shows what your role allows. Items with a small
 **Pro** or **Premium** lock belong to a higher plan. Click one to see what it does and how to upgrade.
 
 ---

@@ -5,7 +5,7 @@ The content-management backend for the Reyaan Trip Holiday website. The admin UI
 It is plain PHP 8.2+, with **no Composer, framework or CDN**, so it runs on Hostinger shared hosting as uploaded.
 
 - Owner-facing deployment guide: [`../docs/DEPLOY-HOSTINGER.md`](../docs/DEPLOY-HOSTINGER.md)
-- Build brief and conventions (route contract, JSON shapes, coding rules): [`../docs/ADMIN_BACKEND_BRIEF.md`](../docs/ADMIN_BACKEND_BRIEF.md)
+- Architecture and conventions: [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md)
 
 ## Folder structure
 
@@ -139,7 +139,7 @@ Example: a "Offers" module. Follow the FAQ module (`FaqController`, `FaqReposito
 - **Roles**: `config/permissions.php` (owner, manager, sales, accounts, editor). Use the `'can:bookings'` middleware or `can('bookings')` in views.
 - **Sidebar**: `config/navigation.php`. **Business/billing settings**: `config/business.php` + `setting('key')`.
 - **Modules** register their routes in `app/routes/*.php` (auto-loaded) and their assets in `public/assets/admin/css|js/*` (auto-loaded).
-  Printable documents use `layouts/print.php`. Agent and developer conventions: `docs/ADMIN_SUITE_BRIEF.md`.
+  Printable documents use `layouts/print.php`.
 - **Document numbers**: `Sequence::next('quotation'|'booking'|'invoice'|'receipt')` gives QT-2026-0001 and so on.
 - **Upgrading an existing database**: import `database/migrations/002_travel_suite.sql` once. Fresh installs use `schema.sql`.
 

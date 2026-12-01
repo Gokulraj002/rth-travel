@@ -1,5 +1,19 @@
 # Putting the website and admin panel live on Hostinger
 
+> # ⚠️ This is the alternative setup — not the one you are using
+>
+> This page describes the **two-site** setup: the admin panel on its own subdomain
+> (`admin.yourdomain.com`), and the website as a Hostinger **Node.js web app** connected to GitHub.
+>
+> **The current setup is one folder on one domain:** the website and the panel both live in
+> `public_html`, the panel sits at `/admin`, and you upload a single zip. The guide to follow is
+> **[GO-LIVE.md](GO-LIVE.md)**. If you are launching the site, go there.
+>
+> This page is kept as the reference for the alternative — worth reading only if you later decide you
+> want the website to update itself the moment you hit Save in the panel, with no uploading. Nothing
+> in the project needs changing to switch between the two; it is the same code. Where this page says
+> `admin.yourdomain.com`, the current setup says `yourdomain.com/admin`.
+
 This guide walks you through publishing **Reyaan Trip Holiday** on a **Hostinger Business web hosting** plan,
 one click at a time. You don't need to know how to code. Set aside about an hour.
 
@@ -274,6 +288,25 @@ You can add staff later in the admin panel under **Admin users**. Give staff the
 
 ## Part C: The website (yourdomain.com) as a Node.js web app
 
+> ### "Can't I just build a folder of files and upload it?"
+>
+> Yes — and that is what the project does today. **`npm run build`** produces `out/`: the finished website **plus the PHP admin panel inside it
+> at `out/admin/`**, packed into a single `dist/website.zip` of about 18 MB. You upload that one zip
+> into `public_html` and extract it, and both the website and the panel (at `/admin`) are live on
+> **one domain**. No subdomain, no Node.js, no GitHub. See [GO-LIVE.md](GO-LIVE.md) for the full
+> launch, and [HOST-STATIC.md](HOST-STATIC.md) for what the build produces.
+>
+> Know what you give up, though. Those pages are finished files, frozen at the moment they were
+> built. Adding a package, changing a price or swapping a photo in the panel does **not** show on the
+> website until someone runs the build on their Mac and re-uploads the zip — about five minutes.
+> Photos are also served at the size they were uploaded, because the Next.js image optimizer needs a
+> server. (The panel still shrinks and converts photos when you upload them.)
+>
+> The Node.js app below is less work in the long run: connect GitHub once, and after that the site
+> **redeploys itself** whenever the code changes — no uploading at all — while content edits in the
+> admin panel appear on the website within seconds, with no rebuild. The price is a second site to
+> set up and keep running.
+
 ### C1. Create the Node.js web app from GitHub
 
 > If `yourdomain.com` is already on your plan as another website (for example an old WordPress site),
@@ -294,7 +327,7 @@ You can add staff later in the admin panel under **Admin users**. Give staff the
 | Node.js version | **22** (recommended; 20 also works, but 18 is too old for this site) |
 | Root directory | `/` (leave as is) |
 | Package manager | **npm** |
-| Build command | **`npm run build`** (this already runs `next build --webpack`, which Hostinger requires for Next.js 16.3.3+ — see their Turbopack article) |
+| Build command | **`npm run build:node`** (this runs `next build --webpack`, which Hostinger requires for Next.js 16.3.3+ — see their Turbopack article. Plain `npm run build` makes the static `out/` folder instead, which this Node.js setup does not want.) |
 | Output directory | **`.next`** |
 | Entry file / start command | leave as is. Hostinger starts Next.js for you. |
 
@@ -418,7 +451,7 @@ If the update notes mention a new file in `database/migrations/`, import that fi
 | **Enquiry form fails** | Browser blocked by the API, or the wrong API address | `API_ALLOWED_ORIGINS` in `.env` must list the exact website address(es), including `https://` and with/without `www`. Check `NEXT_PUBLIC_CMS_API_URL`, then redeploy. More than 5 enquiries in 10 minutes from one connection are refused on purpose. |
 | **"The image is too large"** when uploading | File bigger than the limits | Use a smaller photo (under 8 MB). Or raise `upload_max_filesize` / `post_max_size` in **PHP Configuration → PHP options** (B6), and keep `UPLOAD_MAX_MB` in `.env` **lower** than `upload_max_filesize`. |
 | **"Too many failed attempts"** at sign-in | 5 wrong passwords | Wait 15 minutes, or reset the password over SSH: `php bin/create-admin.php you@yourdomain.com "Your Name" owner`. |
-| **Website build fails** on Hostinger (Deployments → build log) | Usually a temporary build-server problem | Click **Redeploy** once. The site already builds with webpack (`npm run build` = `next build --webpack`), as Hostinger recommends for Next.js 16 — so a `TurbopackInternalError` means the build command was changed; set it back to `npm run build`. Otherwise send the build log to your developer. |
+| **Website build fails** on Hostinger (Deployments → build log) | Usually a temporary build-server problem | Click **Redeploy** once. This setup builds with webpack (`npm run build:node` = `next build --webpack`), as Hostinger recommends for Next.js 16 — so a `TurbopackInternalError` means the build command was changed; set it back to `npm run build:node`. Otherwise send the build log to your developer. |
 | **Website shows "Service unavailable" / blank** | App crashed or a missing env var | Website dashboard → **Runtime logs**. Check every variable in C2 is set, then **Restart** or **Redeploy**. |
 
 ---

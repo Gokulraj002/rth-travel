@@ -77,7 +77,7 @@ A tiny "RTH Rupee" @font-face renders ₹ with the system font so the 117 KB lat
 Utilities: `label`, `glass` (frosted panel — avoid below md over moving content), `stars-bg`, `cv-auto`
 (content-visibility for far-below-the-fold sections). Easing: `ease-out-expo`.
 
-See `docs/OPTIMIZATION_BRIEF.md` for the performance and mobile rules (above-the-fold content must be
+Performance and mobile rules (above-the-fold content must be
 visible without JS, transform/opacity-only animation, three.js/gsap/motion loaded lazily, 44 px tap targets,
 16 px form inputs).
 

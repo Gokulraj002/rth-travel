@@ -65,15 +65,35 @@ rm -f "$B/bin/license-keypair.php" "$B/bin/license-generate.php"
 find "$B" -type d -exec chmod 755 {} +
 find "$B" -type f -exec chmod 644 {} +
 
-# 6. Hostinger's web root is always called public_html → rename public/ (the app detects either name).
+# 6. FLAT build, made before the rename: everything in ONE folder, for hosts that point the
+#    subdomain's document root at the folder which contains public_html (Hostinger does this for
+#    some website types). There the normal layout cannot work — the web root would hold the private
+#    folders and no index.php. Here index.php sits at the top and .htaccess blocks app/, bin/,
+#    config/, database/, storage/ and .env. Less private than the normal layout, so it is the
+#    fallback, not the default. public/index.php finds app/ in either position.
+FLAT_OUT="$OUT_DIR/backend-flat.zip"
+FLAT=$(mktemp -d "${TMPDIR:-/tmp}/rth-backend-flat.XXXXXX")
+cp -R "$B/." "$FLAT/"
+cp -R "$FLAT/public/." "$FLAT/"
+rm -rf "$FLAT/public"
+mkdir -p "$OUT_DIR"
+rm -f "$FLAT_OUT"
+(cd "$FLAT" && zip -rqX "$FLAT_OUT" .)
+FLAT_COUNT=$(cd "$FLAT" && find . -type f | wc -l | tr -d ' ')
+rm -rf "$FLAT"
+
+# 7. Hostinger's web root is always called public_html → rename public/ (the app detects either name).
 mv "$B/public" "$B/public_html"
 
-# 7. Zip the CONTENTS (no wrapper folder) so it extracts straight into the site folder (-X: no macOS attrs).
+# 8. Zip the CONTENTS (no wrapper folder) so it extracts straight into the site folder (-X: no macOS attrs).
 mkdir -p "$OUT_DIR"
 rm -f "$OUT"
 (cd "$B" && zip -rqX "$OUT" .)
 
 COUNT=$(cd "$B" && find . -type f | wc -l | tr -d ' ')
 SIZE=$(du -h "$OUT" | cut -f1 | tr -d ' ')
-echo "Created dist/backend.zip ($COUNT files, $SIZE)."
-echo "Next: upload it with Hostinger File Manager. See docs/DEPLOY-HOSTINGER.md, Part B."
+FLAT_SIZE=$(du -h "$FLAT_OUT" | cut -f1 | tr -d ' ')
+echo "Created dist/backend.zip      ($COUNT files, $SIZE)  — normal layout, extract ABOVE public_html."
+echo "Created dist/backend-flat.zip ($FLAT_COUNT files, $FLAT_SIZE)  — one-folder layout, extract INTO the web root"
+echo "                                                 when the host's document root holds public_html."
+echo "Next: upload one of them with Hostinger File Manager. See docs/DEPLOY-HOSTINGER.md, Part B."

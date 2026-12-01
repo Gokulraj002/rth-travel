@@ -4,11 +4,19 @@ declare(strict_types=1);
 
 /*
  * Front controller — every request to the admin/API subdomain lands here (see .htaccess).
- * Document root on Hostinger = this `public/` folder; app/, config/, storage/ and .env stay outside it.
+ *
+ * Normally the document root is this `public/` (or `public_html/`) folder, and app/, config/,
+ * storage/ and .env sit one level above it, outside the web root. That is the layout to aim for.
+ *
+ * Some hosts, though, point the subdomain's document root at the folder that *contains*
+ * public_html, and the only way to serve the panel there is to move these files up a level — which
+ * puts app/ beside index.php instead of above it. So look in both places rather than failing with a
+ * blank page. In that flat layout the private folders are inside the web root, and .htaccess is the
+ * only thing keeping them unreachable: keep its `app|bin|config|database|storage` deny rule intact.
  */
 
 define('PUBLIC_PATH', __DIR__);
-require dirname(__DIR__) . '/app/bootstrap.php';
+require (is_file(dirname(__DIR__) . '/app/bootstrap.php') ? dirname(__DIR__) : __DIR__) . '/app/bootstrap.php';
 
 use App\Core\Flash;
 use App\Core\Request;
@@ -39,5 +47,5 @@ if (!$isApi) {
 }
 
 $router = new Router();
-require dirname(__DIR__) . '/app/routes.php';
+require APP_PATH . '/routes.php'; // APP_PATH, not a path guess — see the note at the top of this file.
 $router->dispatch($request);

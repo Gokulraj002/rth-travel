@@ -12,6 +12,20 @@ namespace App\Core;
  */
 final class Revalidator
 {
+    /**
+     * Is there a live website to notify at all?
+     *
+     * False on the published-as-files setup (docs/GO-LIVE.md): that website is a folder of plain
+     * HTML with no /api/revalidate to call, so NEXT_REVALIDATE_URL is deliberately left empty and
+     * changes reach the public site only when it is rebuilt and re-uploaded. Callers use this to
+     * tell "nothing to ping" apart from "the ping failed".
+     */
+    public static function isConfigured(): bool
+    {
+        return (string) Env::get('NEXT_REVALIDATE_URL', '') !== ''
+            && (string) Env::get('NEXT_REVALIDATE_SECRET', '') !== '';
+    }
+
     /** @param list<string> $tags e.g. ['packages'] — the website maps these to cache tags */
     public static function ping(array $tags = ['cms']): bool
     {

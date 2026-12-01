@@ -22,10 +22,25 @@ final class Request
         return $m;
     }
 
+    /**
+     * The route path, with APP_BASE_PATH removed.
+     *
+     * On a subdomain the panel sits at the web root and APP_BASE_PATH is empty, so this is just the
+     * URL path. Installed in a sub-folder (APP_BASE_PATH=/admin), the browser asks for
+     * /admin/bookings while the routes are registered as /bookings — so the prefix comes off here,
+     * the one place every route, redirect and middleware check goes through. `url()` in helpers.php
+     * puts it back on the way out.
+     */
     public function path(): string
     {
         $path = (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
         $path = '/' . trim(rawurldecode($path), '/');
+
+        $base = '/' . trim((string) Env::get('APP_BASE_PATH', ''), '/');
+        if ($base !== '/' && ($path === $base || str_starts_with($path, $base . '/'))) {
+            $path = '/' . ltrim(substr($path, strlen($base)), '/');
+        }
+
         return $path === '/' ? '/' : rtrim($path, '/');
     }
 

@@ -15,11 +15,21 @@ DirectoryIndex index.php
   # Block dotfiles (.env, .git …) except .well-known (SSL validation)
   RewriteRule (^|/)\.(?!well-known/) - [F,L]
 
+  # Safety net for the flat layout (this file sitting in the same folder as the program code,
+  # because the host points the document root at the folder that contains public_html):
+  # the program folders and .env must never be served, wherever they happen to sit.
+  RewriteRule ^(app|bin|config|database|storage)(/|$) - [F,L]
+
   # Serve real files (assets, uploads) directly; everything else → front controller
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule ^ index.php [QSA,L]
 </IfModule>
+
+# Independent of mod_rewrite: never hand out the settings file under any circumstances.
+<FilesMatch "^\.env">
+  Require all denied
+</FilesMatch>
 
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
